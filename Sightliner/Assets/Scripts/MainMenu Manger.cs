@@ -1,15 +1,40 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using TMPro;
 
 public class MainMenuManager : MonoBehaviour
 {
-    public void LoadScene(string scenename)
+    [Header("Menu Data Display")]
+    public TextMeshProUGUI statsDisplayText;
+
+    [Header("Scene Settings")]
+    public string gameplaySceneName = "GamePlay";
+
+    void Start()
     {
-        SceneManager.LoadScene(scenename);
+        RefreshDataDisplay();
     }
 
-    public void QuitGame()
+    public void RefreshDataDisplay()
     {
-        Application.Quit();
+        int highestRound = PlayerPrefs.GetInt("HighestRound", 0);
+        int totalWins = PlayerPrefs.GetInt("TotalWins", 0);
+
+        if (statsDisplayText != null)
+        {
+            statsDisplayText.text = $"BEST ROUND: {highestRound} / 5\nTOTAL WINS: {totalWins}";
+        }
+    }
+
+    public void OnPlayButtonPressed()
+    {
+        SceneManager.LoadScene(gameplaySceneName);
+    }
+
+    public void OnResetDataButtonPressed()
+    {
+        PlayerPrefs.DeleteAll();
+        PlayerPrefs.Save();
+        RefreshDataDisplay();
     }
 }

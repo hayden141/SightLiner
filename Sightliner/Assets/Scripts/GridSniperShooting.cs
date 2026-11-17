@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System.Collections.Generic;
 
 public class GridSniperShooting : MonoBehaviour
 {
@@ -43,7 +44,6 @@ public class GridSniperShooting : MonoBehaviour
 
     void Update()
     {
-
         if (Keyboard.current != null)
         {
             if (Keyboard.current.rKey.wasPressedThisFrame && weaponManager != null)
@@ -57,7 +57,6 @@ public class GridSniperShooting : MonoBehaviour
             }
         }
 
-
         if (TryGetShotInput(out Vector2 screenPosition))
         {
             ProcessShot(screenPosition);
@@ -68,14 +67,12 @@ public class GridSniperShooting : MonoBehaviour
     {
         screenPosition = Vector2.zero;
 
- 
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             screenPosition = Mouse.current.position.ReadValue();
             return true;
         }
 
-  
         if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
         {
             screenPosition = Touchscreen.current.primaryTouch.position.ReadValue();
@@ -98,21 +95,58 @@ public class GridSniperShooting : MonoBehaviour
         }
 
         bool wasExplosive = weaponManager != null && weaponManager.usingExplosiveAmmo;
-
         TriggerFiringFX(wasExplosive);
 
         Ray ray = mainCamera.ScreenPointToRay(screenPosition);
-        RaycastHit hit;
+        RaycastHit[] hits = Physics.RaycastAll(ray, Mathf.Infinity, enemyLayer);
 
-        if (Physics.Raycast(ray, out hit, Mathf.Infinity, enemyLayer))
+        if (hits.Length > 0)
         {
-            Debug.Log($"Hit Enemy Target: {hit.collider.gameObject.name} | Explosive Mode: {wasExplosive}");
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
-       
-            GameObject effectToSpawn = wasExplosive && explosiveHitPrefab != null ? explosiveHitPrefab : hitEffectPrefab;
-            if (effectToSpawn != null)
+            int maxTargets = 3;
+            int targetsHitCount = 0;
+            HashSet<EnemyController> damagedEnemies = new HashSet<EnemyController>();
+
+            for (int i = 0; i < hits.Length; i++)
             {
-                Instantiate(effectToSpawn, hit.point, Quaternion.LookRotation(hit.normal));
+                if (targetsHitCount >= maxTargets) break;
+
+                EnemyController enemy = hits[i].collider.GetComponent<EnemyController>();
+
+                if (enemy != null && !damagedEnemies.Contains(enemy))
+                {
+             
+                    bool isHeavy = enemy.data != null && enemy.data.enemyName == "Heavy";
+                    bool isPrimaryTarget = (i == 0); // Closest hit to the camera
+
+                    if (isHeavy && !isPrimaryTarget)
+                    {
+          
+                        Debug.Log("Heavy enemy blocked piercing bullet (immune to collateral damage).");
+                        continue;
+                    }
+
+                    damagedEnemies.Add(enemy);
+                    targetsHitCount++;
+
+                    int damage = wasExplosive ? 3 : 1;
+                    enemy.TakeDamage(damage);
+
+                    GameObject effectToSpawn = wasExplosive && explosiveHitPrefab != null ? explosiveHitPrefab : hitEffectPrefab;
+                    if (effectToSpawn != null)
+                    {
+                        Instantiate(effectToSpawn, hits[i].point, Quaternion.LookRotation(hits[i].normal));
+                    }
+                }
+            }
+
+            Debug.Log($"Shot hit {targetsHitCount} valid target(s)! | Explosive Mode: {wasExplosive}");
+
+            GameManager gm = GetComponent<GameManager>();
+            if (gm != null)
+            {
+                gm.Invoke("CheckRoundProgress", 0.1f);
             }
         }
         else
@@ -132,7 +166,7 @@ public class GridSniperShooting : MonoBehaviour
 
         if (muzzleFlashPrefab != null)
         {
-
+   
         }
     }
 }
