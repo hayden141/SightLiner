@@ -1,49 +1,55 @@
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 
 public class GridSniperShooting : MonoBehaviour
 {
     [Header("References")]
-    [Tooltip("Drag your WeaponManager component here (or keep on the same GameObject).")]
     public WeaponManager weaponManager;
 
     [Header("Camera & Layers")]
-    [Tooltip("Assign your main isometric camera here.")]
     public Camera mainCamera;
-    [Tooltip("Layer mask used to identify your 4 enemy types.")]
     public LayerMask enemyLayer;
 
-    [Header("Asset Placeholders (Audio & VFX)")]
-    [Tooltip("Slot for your muzzle flash particle effect prefab.")]
+    [Header("Muzzle Flash")]
     public GameObject muzzleFlashPrefab;
-    [Tooltip("Slot for your bullet impact / hit particle effect prefab.")]
+    public Transform muzzleSpawnPoint;
+    public float muzzleFlashLifetime = 0.08f;
+
+    [Header("Hit VFX & HUD Hit Marker")]
     public GameObject hitEffectPrefab;
-    [Tooltip("Slot for your explosive bullet impact effect.")]
     public GameObject explosiveHitPrefab;
-    [Tooltip("Audio source component for weapon sounds.")]
+    public float hitEffectLifetime = 0.35f;
+    public Image hitMarkerImage;
+    public float hitMarkerDuration = 0.12f;
+    public Color normalHitColor = Color.white;
+    public Color explosiveHitColor = Color.red;
+
+    [Header("Audio")]
     public AudioSource audioSource;
-    [Tooltip("Audio clip for standard weapon fire.")]
     public AudioClip standardShootSound;
-    [Tooltip("Audio clip for explosive weapon fire.")]
     public AudioClip explosiveShootSound;
-    [Tooltip("Audio clip when clicking with an empty clip.")]
     public AudioClip emptyClickSound;
+
+    private float hitMarkerTimer = 0f;
 
     void Start()
     {
-        if (mainCamera == null)
-            mainCamera = Camera.main;
+        if (mainCamera == null) mainCamera = Camera.main;
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (weaponManager == null) weaponManager = GetComponent<WeaponManager>();
 
-        if (audioSource == null)
-            audioSource = GetComponent<AudioSource>();
-
-        if (weaponManager == null)
-            weaponManager = GetComponent<WeaponManager>();
+        if (hitMarkerImage != null)
+        {
+            hitMarkerImage.gameObject.SetActive(false);
+        }
     }
 
     void Update()
     {
+        UpdateHitMarker();
+
         if (Keyboard.current != null)
         {
             if (Keyboard.current.rKey.wasPressedThisFrame && weaponManager != null)
@@ -61,6 +67,26 @@ public class GridSniperShooting : MonoBehaviour
         {
             ProcessShot(screenPosition);
         }
+    }
+
+    void UpdateHitMarker()
+    {
+        if (hitMarkerImage == null || !hitMarkerImage.gameObject.activeSelf) return;
+
+        hitMarkerTimer -= Time.deltaTime;
+        if (hitMarkerTimer <= 0f)
+        {
+            hitMarkerImage.gameObject.SetActive(false);
+        }
+    }
+
+    void TriggerHitMarker(bool wasExplosive)
+    {
+        if (hitMarkerImage == null) return;
+
+        hitMarkerImage.color = wasExplosive ? explosiveHitColor : normalHitColor;
+        hitMarkerImage.gameObject.SetActive(true);
+        hitMarkerTimer = hitMarkerDuration;
     }
 
     bool TryGetShotInput(out Vector2 screenPosition)
@@ -87,15 +113,12 @@ public class GridSniperShooting : MonoBehaviour
         if (weaponManager != null && !weaponManager.TryFire())
         {
             if (audioSource != null && emptyClickSound != null)
-            {
                 audioSource.PlayOneShot(emptyClickSound);
-            }
-            Debug.Log("Cannot fire: Reloading or out of ammo!");
             return;
         }
 
         bool wasExplosive = weaponManager != null && weaponManager.usingExplosiveAmmo;
-        TriggerFiringFX(wasExplosive);
+        TriggerFiringFX(wasExplosive, screenPosition);
 
         Ray ray = mainCamera.ScreenPointToRay(screenPosition);
         RaycastHit[] hits = Physics.RaycastAll(ray, Mathf.Infinity, enemyLayer);
@@ -116,14 +139,11 @@ public class GridSniperShooting : MonoBehaviour
 
                 if (enemy != null && !damagedEnemies.Contains(enemy))
                 {
-             
                     bool isHeavy = enemy.data != null && enemy.data.enemyName == "Heavy";
-                    bool isPrimaryTarget = (i == 0); // Closest hit to the camera
+                    bool isPrimaryTarget = (i == 0);
 
                     if (isHeavy && !isPrimaryTarget)
                     {
-          
-                        Debug.Log("Heavy enemy blocked piercing bullet (immune to collateral damage).");
                         continue;
                     }
 
@@ -136,12 +156,16 @@ public class GridSniperShooting : MonoBehaviour
                     GameObject effectToSpawn = wasExplosive && explosiveHitPrefab != null ? explosiveHitPrefab : hitEffectPrefab;
                     if (effectToSpawn != null)
                     {
-                        Instantiate(effectToSpawn, hits[i].point, Quaternion.LookRotation(hits[i].normal));
+                        GameObject vfx = Instantiate(effectToSpawn, hits[i].point, Quaternion.LookRotation(hits[i].normal));
+                        Destroy(vfx, hitEffectLifetime);
                     }
                 }
             }
 
-            Debug.Log($"Shot hit {targetsHitCount} valid target(s)! | Explosive Mode: {wasExplosive}");
+            if (damagedEnemies.Count > 0)
+            {
+                TriggerHitMarker(wasExplosive);
+            }
 
             GameManager gm = GetComponent<GameManager>();
             if (gm != null)
@@ -149,16 +173,11 @@ public class GridSniperShooting : MonoBehaviour
                 gm.Invoke("CheckRoundProgress", 0.1f);
             }
         }
-        else
-        {
-            Debug.Log($"Shot missed / Hit background. | Explosive Mode: {wasExplosive}");
-        }
     }
 
-    void TriggerFiringFX(bool isExplosive)
+    void TriggerFiringFX(bool isExplosive, Vector2 screenPosition)
     {
         AudioClip clipToPlay = isExplosive && explosiveShootSound != null ? explosiveShootSound : standardShootSound;
-
         if (audioSource != null && clipToPlay != null)
         {
             audioSource.PlayOneShot(clipToPlay);
@@ -166,7 +185,23 @@ public class GridSniperShooting : MonoBehaviour
 
         if (muzzleFlashPrefab != null)
         {
-   
+            Vector3 spawnPos;
+            Quaternion spawnRot;
+
+            if (muzzleSpawnPoint != null)
+            {
+                spawnPos = muzzleSpawnPoint.position;
+                spawnRot = muzzleSpawnPoint.rotation;
+            }
+            else
+            {
+                Ray flashRay = mainCamera.ScreenPointToRay(screenPosition);
+                spawnPos = flashRay.GetPoint(1.5f);
+                spawnRot = Quaternion.LookRotation(flashRay.direction);
+            }
+
+            GameObject flash = Instantiate(muzzleFlashPrefab, spawnPos, spawnRot);
+            Destroy(flash, muzzleFlashLifetime);
         }
     }
 }

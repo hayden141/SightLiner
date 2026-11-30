@@ -8,5 +8,8 @@ public class EnemyData : ScriptableObject
     public int health = 1;
     public float movementSpeed = 3f;
     public int scoreValue = 100;
+
+    [Header("Visuals")]
+    public Sprite enemySprite;
     public Color enemyColor = Color.white;
 }

@@ -61,7 +61,6 @@ public class UIManager : MonoBehaviour
             UpdateExplosiveHUD(weaponManager.currentExplosiveAmmo);
         }
 
-        // Hook up HUD buttons via code
         if (reloadButton != null && weaponManager != null)
             reloadButton.onClick.AddListener(() => weaponManager.StartReload());
 
@@ -71,7 +70,6 @@ public class UIManager : MonoBehaviour
         if (pauseButton != null)
             pauseButton.onClick.AddListener(TogglePause);
 
-        // Hook up Panel buttons automatically via code slots
         if (resumeButton != null) resumeButton.onClick.AddListener(ResumeGame);
         if (pauseRestartButton != null) pauseRestartButton.onClick.AddListener(RestartGame);
         if (pauseMainMenuButton != null) pauseMainMenuButton.onClick.AddListener(ReturnToMainMenu);

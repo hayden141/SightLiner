@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8acb0c42f33b0b4e89e5712228c9b5e, type: 3}
+  m_Name: Runner
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: Runner
+  health: 2
+  movementSpeed: 20
+  scoreValue: 75
+  enemySprite: {fileID: 21300000, guid: 3b3a1b95bb060c342a2577be008618f6, type: 3}
+  enemyColor: {r: 1, g: 0, b: 0, a: 0.5176471}
