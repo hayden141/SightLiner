@@ -11,5 +11,8 @@ public class EnemyData : ScriptableObject
 
     [Header("Visuals")]
     public Sprite enemySprite;
+    public Sprite[] walkSprites;
+    public Sprite sniperAimSprite;
+    public float walkFrameRate = 4f;
     public Color enemyColor = Color.white;
 }

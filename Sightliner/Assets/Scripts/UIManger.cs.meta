@@ -1,2 +1,33 @@
 fileFormatVersion: 2
 guid: dc79731f2000a6044ac3b250bfb9d7ff
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - musicSource: {instanceID: 0}
+  - winMusic: {instanceID: 0}
+  - loseMusic: {instanceID: 0}
+  - weaponManager: {instanceID: 0}
+  - gameManager: {instanceID: 0}
+  - clipAmmoText: {instanceID: 0}
+  - roundText: {instanceID: 0}
+  - reloadingIndicator: {instanceID: 0}
+  - reloadButton: {instanceID: 0}
+  - explosiveToggleButton: {instanceID: 0}
+  - pauseButton: {instanceID: 0}
+  - explosiveButtonHighlight: {instanceID: 0}
+  - pausePanel: {instanceID: 0}
+  - winPanel: {instanceID: 0}
+  - gameOverPanel: {instanceID: 0}
+  - resumeButton: {instanceID: 0}
+  - pauseRestartButton: {instanceID: 0}
+  - pauseMainMenuButton: {instanceID: 0}
+  - winRestartButton: {instanceID: 0}
+  - winMainMenuButton: {instanceID: 0}
+  - gameOverRestartButton: {instanceID: 0}
+  - gameOverMainMenuButton: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

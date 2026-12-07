@@ -1,10 +1,17 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
 using TMPro;
 
 public class UIManager : MonoBehaviour
 {
+    [Header("Background & End-Screen Music")]
+    public AudioSource musicSource;
+    public AudioClip gameplayMusic;
+    public AudioClip winMusic;
+    public AudioClip loseMusic;
+
     [Header("Script References")]
     public WeaponManager weaponManager;
     public GameManager gameManager;
@@ -49,6 +56,17 @@ public class UIManager : MonoBehaviour
     {
         Time.timeScale = 1f;
 
+        if (musicSource != null)
+        {
+            musicSource.Stop();
+            musicSource.playOnAwake = false;
+            musicSource.loop = true;
+            if (gameplayMusic != null)
+            {
+                PlayLoopingSong(gameplayMusic);
+            }
+        }
+
         if (weaponManager == null) weaponManager = FindObjectOfType<WeaponManager>();
         if (gameManager == null) gameManager = FindObjectOfType<GameManager>();
 
@@ -87,6 +105,11 @@ public class UIManager : MonoBehaviour
 
     void Update()
     {
+        if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
+        {
+            TogglePause();
+        }
+
         if (roundText != null && gameManager != null)
         {
             roundText.text = $"ROUND {Mathf.Min(gameManager.currentRound, gameManager.maxRounds)} / {gameManager.maxRounds}";
@@ -159,12 +182,14 @@ public class UIManager : MonoBehaviour
     {
         SaveGameStats(true);
         if (winPanel != null) winPanel.SetActive(true);
+        PlayLoopingSong(winMusic);
     }
 
     public void ShowGameOverScreen()
     {
         SaveGameStats(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
+        PlayLoopingSong(loseMusic);
     }
 
     void SaveGameStats(bool won)
@@ -189,12 +214,32 @@ public class UIManager : MonoBehaviour
     public void ReturnToMainMenu()
     {
         Time.timeScale = 1f;
+        StopMusic();
         SceneManager.LoadScene("Main_Menu");
     }
 
     public void RestartGame()
     {
         Time.timeScale = 1f;
+        StopMusic();
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    void PlayLoopingSong(AudioClip song)
+    {
+        if (musicSource == null || song == null) return;
+
+        musicSource.Stop();
+        musicSource.clip = null;
+        musicSource.clip = song;
+        musicSource.loop = true;
+        musicSource.Play();
+    }
+
+    void StopMusic()
+    {
+        if (musicSource == null) return;
+        musicSource.Stop();
+        musicSource.clip = null;
     }
 }

@@ -32,6 +32,7 @@ public class GridSniperShooting : MonoBehaviour
     public AudioClip explosiveShootSound;
     public AudioClip emptyClickSound;
 
+
     private float hitMarkerTimer = 0f;
 
     void Start()
@@ -63,10 +64,19 @@ public class GridSniperShooting : MonoBehaviour
             }
         }
 
-        if (TryGetShotInput(out Vector2 screenPosition))
+        if (TryGetFireInput(out Vector2 centerScreenPos))
         {
-            ProcessShot(screenPosition);
+            ProcessShot(centerScreenPos);
         }
+    }
+
+    Vector2 GetScreenCenter()
+    {
+        if (mainCamera != null)
+        {
+            return mainCamera.ViewportToScreenPoint(new Vector3(0.5f, 0.5f, 0f));
+        }
+        return new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
     }
 
     void UpdateHitMarker()
@@ -89,19 +99,12 @@ public class GridSniperShooting : MonoBehaviour
         hitMarkerTimer = hitMarkerDuration;
     }
 
-    bool TryGetShotInput(out Vector2 screenPosition)
+    bool TryGetFireInput(out Vector2 screenPosition)
     {
-        screenPosition = Vector2.zero;
+        screenPosition = GetScreenCenter();
 
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
         {
-            screenPosition = Mouse.current.position.ReadValue();
-            return true;
-        }
-
-        if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
-        {
-            screenPosition = Touchscreen.current.primaryTouch.position.ReadValue();
             return true;
         }
 

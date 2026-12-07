@@ -7,12 +7,17 @@ public class EnemyController : MonoBehaviour
     private int currentHealth;
 
     [Header("2D Sprite & Hitbox Setup")]
-    [Tooltip("Fallback sprite if EnemyData.enemySprite is not assigned.")]
+    [Tooltip("Fallback sprite if EnemyData has no sprite or walk frames assigned.")]
     public Sprite enemySprite;
     public float spriteScale = 1f;
     public bool invertFlipX = false;
     private SpriteRenderer spriteRenderer;
     private Vector3 lastPosition;
+
+    [Header("Sprite Animation")]
+    public float defaultWalkFps = 4f;
+    private float frameTimer = 0f;
+    private int currentFrameIndex = 0;
 
     [Header("Final Wave Sniper Glint Settings")]
     public float sniperStopDuration = 4f;
@@ -53,6 +58,8 @@ public class EnemyController : MonoBehaviour
         currentHealth = data.health;
         isSnipingPaused = false;
         glintTimer = 0f;
+        frameTimer = 0f;
+        currentFrameIndex = 0;
         pathStep = 0;
         currentFloor = 1;
         finalFloorY = startY + ((maxFloors - 1) * floorHeightStep);
@@ -93,18 +100,63 @@ public class EnemyController : MonoBehaviour
 
         spriteRenderer.transform.localScale = new Vector3(spriteScale, spriteScale, 1f);
 
-        Sprite chosenSprite = (data != null && data.enemySprite != null) ? data.enemySprite : enemySprite;
-        if (chosenSprite != null)
+        if (data != null && data.walkSprites != null && data.walkSprites.Length > 0)
         {
-            spriteRenderer.sprite = chosenSprite;
+            spriteRenderer.sprite = data.walkSprites[0];
         }
-        else if (spriteRenderer.sprite == null)
+        else
         {
-            Texture2D tex = Texture2D.whiteTexture;
-            spriteRenderer.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            Sprite chosenSprite = (data != null && data.enemySprite != null) ? data.enemySprite : enemySprite;
+            if (chosenSprite != null)
+            {
+                spriteRenderer.sprite = chosenSprite;
+            }
+            else if (spriteRenderer.sprite == null)
+            {
+                Texture2D tex = Texture2D.whiteTexture;
+                spriteRenderer.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            }
         }
 
         spriteRenderer.color = Color.white;
+    }
+
+    void UpdateSpriteAnimation()
+    {
+        if (spriteRenderer == null || data == null) return;
+
+        if (isSnipingPaused)
+        {
+            if (data.sniperAimSprite != null)
+            {
+                spriteRenderer.sprite = data.sniperAimSprite;
+            }
+            return;
+        }
+
+        if (data.walkSprites == null || data.walkSprites.Length == 0)
+        {
+            Sprite fallback = data.enemySprite != null ? data.enemySprite : enemySprite;
+            if (fallback != null)
+            {
+                spriteRenderer.sprite = fallback;
+            }
+            return;
+        }
+
+        float fps = data.walkFrameRate > 0f ? data.walkFrameRate : defaultWalkFps;
+        float frameInterval = 1f / fps;
+
+        frameTimer += Time.deltaTime;
+        if (frameTimer >= frameInterval)
+        {
+            frameTimer -= frameInterval;
+            currentFrameIndex = (currentFrameIndex + 1) % data.walkSprites.Length;
+            if (data.walkSprites[currentFrameIndex] != null)
+            {
+                spriteRenderer.sprite = data.walkSprites[currentFrameIndex];
+            }
+        }
     }
 
     void SetupGlintVisual()
@@ -160,6 +212,8 @@ public class EnemyController : MonoBehaviour
 
         if (isSnipingPaused)
         {
+            UpdateSpriteAnimation();
+
             glintTimer += Time.deltaTime;
             if (glintObject != null)
             {
@@ -186,7 +240,7 @@ public class EnemyController : MonoBehaviour
         }
 
         bool isHorizontalHall = (pathStep % 2 == 0);
-        if (isHorizontalHall && !hasTriggeredMidHallGlintOnCurrentStep && IsFinalWaveSniper())
+        if (currentFloor >= 3 && isHorizontalHall && !hasTriggeredMidHallGlintOnCurrentStep && IsFinalWaveSniper())
         {
             if (Mathf.Abs(transform.position.x) <= 25f)
             {
@@ -201,6 +255,7 @@ public class EnemyController : MonoBehaviour
         float currentSpeed = isClimbingStairs ? 150f : data.movementSpeed * 15f;
 
         transform.position = Vector3.MoveTowards(transform.position, targetPosition, currentSpeed * Time.deltaTime);
+        UpdateSpriteAnimation();
         UpdateSpriteFacing();
         lastPosition = transform.position;
 
@@ -238,6 +293,10 @@ public class EnemyController : MonoBehaviour
     {
         isSnipingPaused = true;
         glintTimer = 0f;
+        if (data != null && data.sniperAimSprite != null && spriteRenderer != null)
+        {
+            spriteRenderer.sprite = data.sniperAimSprite;
+        }
         if (glintObject != null)
         {
             glintObject.SetActive(true);
